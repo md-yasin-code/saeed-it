@@ -1,0 +1,61 @@
+name: Deploy to Firebase Hosting
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_live_deploy:
+        description: "Confirm that the Firebase project and Hosting site have been checked and it is safe to publish this version."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-live
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy verified site to Firebase Hosting
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit live-deploy confirmation
+        env:
+          CONFIRM_LIVE_DEPLOY: ${{ inputs.confirm_live_deploy }}
+        run: |
+          if [ "$CONFIRM_LIVE_DEPLOY" != "true" ]; then
+            echo "::error::Live deployment was not confirmed. No files were published."
+            exit 1
+          fi
+
+      - name: Check required GitHub secrets
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          test -n "$FIREBASE_PROJECT_ID" || { echo "::error::Missing FIREBASE_PROJECT_ID secret"; exit 1; }
+          test -n "$FIREBASE_SERVICE_ACCOUNT" || { echo "::error::Missing FIREBASE_SERVICE_ACCOUNT secret"; exit 1; }
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Firebase Hosting configuration
+        run: |
+          node -e "const fs=require('fs'); const c=JSON.parse(fs.readFileSync('firebase.json','utf8')); if (!c.hosting || c.hosting.public !== '.') process.exit(1); if (!fs.existsSync('index.html')) process.exit(1); console.log('Firebase Hosting config and root index.html are valid.');"
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Firebase Hosting
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
+        run: firebase deploy --only hosting --project "$FIREBASE_PROJECT_ID" --non-interactive
