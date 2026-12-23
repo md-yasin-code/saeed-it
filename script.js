@@ -112,7 +112,6 @@
                 promo.classList.add("is-visible");
                 promo.setAttribute("aria-hidden", "false");
                 promoProgress.style.animationDuration = duration + "ms";
-                promoProgress.style.animationPlayState = "running";
                 startedAt = performance.now();
                 timeoutId = window.setTimeout(closePromo, duration);
             };
