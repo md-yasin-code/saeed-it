@@ -6,13 +6,28 @@
         const loading = document.getElementById("loading");
         if (loading) {
             let loadingHidden = false;
+            const loaderStartedAt = performance.now();
+            const minimumVisibleTime = 850;
             const hideLoading = () => {
                 if (loadingHidden) return;
                 loadingHidden = true;
-                loading.classList.add("hidden");
+                const elapsed = performance.now() - loaderStartedAt;
+                window.setTimeout(() => loading.classList.add("hidden"), Math.max(0, minimumVisibleTime - elapsed));
             };
-            window.addEventListener("load", hideLoading, { once: true });
-            window.setTimeout(hideLoading, 1400);
+            if (document.readyState === "complete") {
+                hideLoading();
+            } else {
+                window.addEventListener("load", hideLoading, { once: true });
+            }
+            window.setTimeout(hideLoading, 4200);
+        }
+
+        const nextItShot = document.querySelector(".nextit-website-shot");
+        if (nextItShot) {
+            nextItShot.addEventListener("error", () => {
+                const fallbackSrc = nextItShot.dataset.fallbackSrc;
+                if (fallbackSrc && nextItShot.src !== fallbackSrc) nextItShot.src = fallbackSrc;
+            }, { once: true });
         }
 
         const menuToggle = document.getElementById("menuToggle");
@@ -41,7 +56,7 @@
             }, { passive: true });
         }
 
-        const revealItems = document.querySelectorAll(".service-card, .product-card, .contact-card");
+        const revealItems = document.querySelectorAll(".service-card, .product-card, .contact-card, .nextit-brand-card");
         if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             const revealObserver = new IntersectionObserver((entries, observer) => {
                 entries.forEach((entry) => {
