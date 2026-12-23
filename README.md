@@ -2,6 +2,12 @@
 
 Premium electronics and IT solutions website for SAEED IT, Dohar, Dhaka.
 
+## Live preview
+
+GitHub Pages preview: https://md-yasin-code.github.io/saeed-it/
+
+The preview is automatically built from the `main` branch by GitHub Actions. The Firebase canonical URL remains `https://saeed-it.web.app/`; the Pages address is for review only.
+
 ## Website
 
 - Static HTML, CSS and vanilla JavaScript.
