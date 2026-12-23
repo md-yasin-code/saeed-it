@@ -1117,3 +1117,8 @@ footer {
         opacity: 1 !important; transform: none !important;
     }
 }
+
+/* Final layout-stability and timer-state refinements */
+.hero-image img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.agency-promo__progress span { animation-play-state: paused; }
+.agency-promo.is-visible:not(.is-paused) .agency-promo__progress span { animation-play-state: running; }
