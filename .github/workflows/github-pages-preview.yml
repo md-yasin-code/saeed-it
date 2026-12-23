@@ -30,18 +30,19 @@ jobs:
       - name: Validate source files
         run: |
           node --check script.js
-          node -e "const fs=require('fs'); const c=JSON.parse(fs.readFileSync('firebase.json','utf8')); if(!c.hosting || c.hosting.public!=='.') throw new Error('Invalid Firebase Hosting config'); for (const f of ['index.html','style.css','script.js','robots.txt','sitemap.xml']) if(!fs.existsSync(f)) throw new Error('Missing '+f);"
+          node -e "const fs=require('fs'); const c=JSON.parse(fs.readFileSync('firebase.json','utf8')); if(!c.hosting || c.hosting.public!=='.') throw new Error('Invalid Firebase Hosting config'); for (const f of ['index.html','style.css','script.js','robots.txt','sitemap.xml','favicon.svg']) if(!fs.existsSync(f)) throw new Error('Missing '+f);"
 
       - name: Prepare GitHub Pages preview
         run: |
           rm -rf _site
           mkdir -p _site
-          cp index.html style.css script.js robots.txt sitemap.xml _site/
+          cp index.html style.css script.js robots.txt sitemap.xml favicon.svg _site/
           # GitHub project Pages is served below /saeed-it/, so rewrite only the preview asset paths.
-          sed -i 's|href="/style.css"|href="./style.css"|g; s|src="/script.js"|src="./script.js"|g' _site/index.html
+          sed -i 's|href="/style.css"|href="./style.css"|g; s|src="/script.js"|src="./script.js"|g; s|href="/favicon.svg"|href="./favicon.svg"|g' _site/index.html
           test -s _site/index.html
           test -s _site/style.css
           test -s _site/script.js
+          test -s _site/favicon.svg
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
