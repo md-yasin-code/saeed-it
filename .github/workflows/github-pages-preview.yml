@@ -1,0 +1,63 @@
+name: Deploy preview to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build static preview
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate source files
+        run: |
+          node --check script.js
+          node -e "const fs=require('fs'); const c=JSON.parse(fs.readFileSync('firebase.json','utf8')); if(!c.hosting || c.hosting.public!=='.') throw new Error('Invalid Firebase Hosting config'); for (const f of ['index.html','style.css','script.js','robots.txt','sitemap.xml']) if(!fs.existsSync(f)) throw new Error('Missing '+f);"
+
+      - name: Prepare GitHub Pages preview
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp index.html style.css script.js robots.txt sitemap.xml _site/
+          # GitHub project Pages is served below /saeed-it/, so rewrite only the preview asset paths.
+          sed -i 's|href="/style.css"|href="./style.css"|g; s|src="/script.js"|src="./script.js"|g' _site/index.html
+          test -s _site/index.html
+          test -s _site/style.css
+          test -s _site/script.js
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy GitHub Pages preview
+        id: deployment
+        uses: actions/deploy-pages@v4
