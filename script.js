@@ -117,10 +117,14 @@
             };
 
             promoClose.addEventListener("click", closePromo);
-            promo.addEventListener("pointerdown", pausePromo);
+            promo.addEventListener("pointerdown", (event) => {
+                pausePromo();
+                if (typeof promo.setPointerCapture === "function") {
+                    try { promo.setPointerCapture(event.pointerId); } catch (_) { /* capture may be unavailable */ }
+                }
+            });
             promo.addEventListener("pointerup", resumePromo);
             promo.addEventListener("pointercancel", resumePromo);
-            promo.addEventListener("pointerleave", resumePromo);
             promo.addEventListener("focusin", pausePromo);
             promo.addEventListener("focusout", (event) => {
                 if (!promo.contains(event.relatedTarget)) resumePromo();
